@@ -12,6 +12,8 @@
       --card: #ffffff;
       --primary: #1a73e8;
       --primary-hover: #1558b0;
+      --success: #0f766e;
+      --success-hover: #0d625b;
       --text: #1f2937;
       --muted: #6b7280;
       --border: #e5e7eb;
@@ -31,7 +33,7 @@
     }
 
     .container {
-      max-width: 1150px;
+      max-width: 960px;
       width: 100%;
       margin: 0 auto;
       flex: 1;
@@ -44,7 +46,7 @@
 
     header h1 {
       margin: 0 0 6px;
-      font-size: 1.6rem;
+      font-size: 1.65rem;
     }
 
     header p {
@@ -73,8 +75,8 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 20px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
 
@@ -130,7 +132,7 @@
     }
 
     input[type="file"] {
-      font-size: 0.9rem;
+      font-size: 0.92rem;
     }
 
     input[type="range"] {
@@ -142,15 +144,20 @@
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
-      margin-top: 14px;
+      margin-top: 12px;
       align-items: center;
     }
 
+    .actions-center {
+      justify-content: center;
+      margin: 20px 0;
+    }
+
     button {
-      padding: 9px 16px;
+      padding: 10px 18px;
       border-radius: 8px;
       border: none;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.15s;
@@ -165,6 +172,15 @@
       background: var(--primary-hover);
     }
 
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--success-hover);
+    }
+
     .btn-secondary {
       background: #e5e7eb;
       color: #111827;
@@ -174,47 +190,32 @@
       background: #d1d5db;
     }
 
+    .btn-lg {
+      padding: 13px 28px;
+      font-size: 1rem;
+      box-shadow: 0 2px 6px rgba(26, 115, 232, 0.25);
+    }
+
     button:disabled {
       opacity: 0.5;
       cursor: not-allowed;
+      box-shadow: none;
     }
 
-    .grid-view {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-    }
-
-    @media (max-width: 820px) {
-      .grid-view {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .canvas-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .canvas-box h3 {
+    .image-box-header {
       margin: 0 0 10px;
       font-size: 0.95rem;
       color: var(--muted);
-      align-self: flex-start;
+      font-weight: 600;
     }
 
     .crop-stage {
       width: 100%;
-      min-height: 260px;
-      max-height: 520px;
+      min-height: 240px;
+      max-height: 540px;
       background: #f9fafb;
       border: 1px dashed #d1d5db;
-      border-radius: 6px;
+      border-radius: 8px;
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -226,16 +227,26 @@
       max-width: 100%;
     }
 
+    .output-stage {
+      width: 100%;
+      min-height: 180px;
+      background: #f9fafb;
+      border: 1px dashed #d1d5db;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     canvas {
       max-width: 100%;
       height: auto;
       border-radius: 6px;
-      background: #f9fafb;
-      border: 1px dashed #d1d5db;
     }
 
     footer {
-      max-width: 1150px;
+      max-width: 960px;
       width: 100%;
       margin: 28px auto 0;
       padding-top: 16px;
@@ -254,31 +265,42 @@
       <div id="status">Cargando OpenCV.js...</div>
     </header>
 
+    <!-- 1. Casilla: Subida de la imagen -->
     <div class="panel">
-      <div class="panel-title">1. Cargar, rotar y recortar</div>
-      <div class="controls">
-        <div class="control-group">
-          <label for="fileInput">Subir foto del EKG</label>
-          <input type="file" id="fileInput" accept="image/*" disabled />
-        </div>
+      <div class="panel-title">1. Subir imagen del EKG</div>
+      <div class="control-group">
+        <input type="file" id="fileInput" accept="image/*" disabled />
+      </div>
+    </div>
 
+    <!-- 2. Casilla: Herramientas de recorte y rotación -->
+    <div class="panel">
+      <div class="panel-title">2. Herramientas de recorte y rotación</div>
+      <div class="controls">
         <div class="control-group">
           <label for="fineRotate">Rotación fina (enderezar) <span id="fineRotateVal">0°</span></label>
           <input type="range" id="fineRotate" min="-15" max="15" step="0.5" value="0" disabled />
         </div>
       </div>
-
       <div class="actions">
         <button id="autoCropBtn" class="btn-secondary" disabled>Autoajustar al EKG</button>
         <button id="rotateLeftBtn" class="btn-secondary" disabled>↺ Rotar -90°</button>
         <button id="rotateRightBtn" class="btn-secondary" disabled>↻ Rotar +90°</button>
         <button id="resetCropBtn" class="btn-secondary" disabled>Restablecer recorte</button>
-        <button id="applyCropBtn" class="btn-primary" disabled>Aplicar recorte y procesar</button>
       </div>
     </div>
 
+    <!-- 3. Imagen original con el área seleccionable -->
     <div class="panel">
-      <div class="panel-title">2. Ajustes de limpieza</div>
+      <div class="image-box-header">Imagen original (arrastra los bordes para ajustar el área de recorte)</div>
+      <div class="crop-stage">
+        <img id="imageToCrop" alt="" />
+      </div>
+    </div>
+
+    <!-- 4. Casilla: Ajustes de limpieza -->
+    <div class="panel">
+      <div class="panel-title">3. Ajustes de limpieza</div>
       <div class="controls">
         <div class="control-group checkbox-group">
           <input type="checkbox" id="removeGrid" checked />
@@ -307,21 +329,24 @@
       </div>
 
       <div class="actions">
-        <button id="downloadBtn" class="btn-primary" disabled>Descargar imagen limpia (.png)</button>
         <button id="resetFiltersBtn" class="btn-secondary" disabled>Restablecer ajustes de limpieza</button>
       </div>
     </div>
 
-    <div class="grid-view">
-      <div class="canvas-box">
-        <h3>Original (arrastra para recortar)</h3>
-        <div class="crop-stage">
-          <img id="imageToCrop" alt="" />
-        </div>
-      </div>
-      <div class="canvas-box">
-        <h3>Resultado limpio</h3>
+    <!-- 5. Botón principal: Aplicar recorte y procesar -->
+    <div class="actions actions-center">
+      <button id="applyCropBtn" class="btn-primary btn-lg" disabled>Aplicar recorte y procesar</button>
+    </div>
+
+    <!-- 6. Imagen post procesada + acciones de ver/guardar -->
+    <div class="panel">
+      <div class="image-box-header">Imagen post procesada</div>
+      <div class="output-stage">
         <canvas id="canvasOutput"></canvas>
+      </div>
+      <div class="actions">
+        <button id="openTabBtn" class="btn-success" disabled>Abrir en pestaña nueva (ver / guardar)</button>
+        <button id="downloadBtn" class="btn-primary" disabled>Descargar imagen (.png)</button>
       </div>
     </div>
   </div>
@@ -359,6 +384,7 @@
     const shadowStrengthEl = document.getElementById("shadowStrength");
     const contrastEl = document.getElementById("contrast");
     const thresholdEl = document.getElementById("threshold");
+    const openTabBtn = document.getElementById("openTabBtn");
     const downloadBtn = document.getElementById("downloadBtn");
     const resetFiltersBtn = document.getElementById("resetFiltersBtn");
 
@@ -390,7 +416,6 @@
       applyCropBtn.disabled = !enabled;
     }
 
-    // Detecta los bordes del EKG (cuadrícula rosada/roja o área principal) y autoajusta Cropper.js
     function autoDetectEkgBounds() {
       if (!cvReady || !cropper) return;
 
@@ -399,7 +424,6 @@
       const natH = imgData.naturalHeight;
       if (!natW || !natH) return;
 
-      // Analizamos una versión reducida para que sea instantáneo
       const maxDim = 700;
       const scale = Math.min(1, maxDim / Math.max(natW, natH));
       const tmpCanvas = document.createElement("canvas");
@@ -421,7 +445,6 @@
         cv.cvtColor(src, rgb, cv.COLOR_RGBA2RGB);
         cv.cvtColor(rgb, hsv, cv.COLOR_RGB2HSV);
 
-        // Separar canal de saturación: las cuadrículas rosadas/rojas suelen destacar frente al fondo blanco o gris
         let hsvChannels = new cv.MatVector();
         cv.split(hsv, hsvChannels);
         let sat = hsvChannels.get(1);
@@ -453,7 +476,6 @@
         hsvChannels.delete();
 
         if (found && (maxX - minX) > tmpCanvas.width * 0.25 && (maxY - minY) > tmpCanvas.height * 0.15) {
-          // Pequeño margen de seguridad para no cortar ondas periféricas
           const padX = Math.round((maxX - minX) * 0.015);
           const padY = Math.round((maxY - minY) * 0.015);
           const x = Math.max(0, Math.round((minX - padX) / scale));
@@ -463,7 +485,7 @@
 
           cropper.setData({ x, y, width: w, height: h });
         } else {
-          // Respaldo geométrico proporcional para formato estándar de 3 filas x 4 columnas (~4:3 o ~16:10 apaisado)
+          // Respaldo geométrico proporcional para formato estándar de 3 filas x 4 columnas
           const targetW = natW * 0.92;
           const targetH = Math.min(natH * 0.85, targetW * 0.62);
           cropper.setData({
@@ -487,7 +509,6 @@
       }
     }
 
-    // Cargar imagen en Cropper.js
     fileInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -572,6 +593,7 @@
       ctxWork.drawImage(cropped, 0, 0);
 
       sourceLoaded = true;
+      openTabBtn.disabled = false;
       downloadBtn.disabled = false;
       resetFiltersBtn.disabled = false;
       processImage();
@@ -603,16 +625,13 @@
           cv.cvtColor(src, working, cv.COLOR_RGBA2GRAY);
         }
 
-        // 1. Eliminación de sombras
         let ksizeObj = new cv.Size(kSize, kSize);
         cv.GaussianBlur(working, bg, ksizeObj, 0, 0, cv.BORDER_DEFAULT);
         cv.divide(working, bg, normalized, 255);
 
-        // 2. Ajuste de contraste
         const beta = 255 - 245 * alpha;
         normalized.convertTo(enhanced, -1, alpha, beta);
 
-        // 3. Binarización opcional
         if (useBinarize) {
           cv.threshold(enhanced, enhanced, threshVal, 255, cv.THRESH_BINARY);
         }
@@ -642,6 +661,16 @@
       processImage();
     });
 
+    // Abrir la imagen procesada en una pestaña nueva para ver, hacer clic derecho o guardar
+    openTabBtn.addEventListener("click", () => {
+      canvasOutput.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener,noreferrer");
+      }, "image/png");
+    });
+
+    // Descarga directa como PNG
     downloadBtn.addEventListener("click", () => {
       const link = document.createElement("a");
       link.download = "ekg_limpio.png";
