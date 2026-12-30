@@ -2,38 +2,46 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f4f6f8" />
   <title>Limpiador de EKG (Local / OpenCV.js)</title>
   <!-- Estilos de Cropper.js para recorte y rotación -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
   <style>
     :root {
-      --bg: #f4f6f8;
+      --bg: #f2f4f7;
       --card: #ffffff;
-      --primary: #1a73e8;
-      --primary-hover: #1558b0;
+      --primary: #007aff;
+      --primary-hover: #0062cc;
       --success: #0f766e;
       --success-hover: #0d625b;
-      --text: #1f2937;
+      --text: #111827;
       --muted: #6b7280;
       --border: #e5e7eb;
+      --radius: 14px;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       margin: 0;
-      padding: 20px;
-      line-height: 1.5;
+      padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      line-height: 1.45;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
 
     .container {
-      max-width: 960px;
+      max-width: 900px;
       width: 100%;
       margin: 0 auto;
       flex: 1;
@@ -41,29 +49,30 @@
 
     header {
       text-align: center;
-      margin-bottom: 24px;
+      margin-bottom: 18px;
     }
 
     header h1 {
       margin: 0 0 6px;
-      font-size: 1.65rem;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
     }
 
     header p {
       margin: 0;
       color: var(--muted);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
 
     #status {
       display: inline-block;
       margin-top: 10px;
-      padding: 6px 12px;
+      padding: 6px 14px;
       border-radius: 999px;
       font-size: 0.85rem;
       background: #fef3c7;
       color: #92400e;
-      font-weight: 500;
+      font-weight: 600;
     }
 
     #status.ready {
@@ -74,10 +83,10 @@
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-      margin-bottom: 16px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
 
     .panel-title {
@@ -85,6 +94,47 @@
       font-size: 1rem;
       font-weight: 700;
       color: var(--text);
+    }
+
+    /* Botón grande táctil para subir / tomar foto */
+    .file-upload-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 16px;
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1.5px dashed #93c5fd;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s;
+    }
+
+    .file-upload-label.disabled {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .file-upload-label:active {
+      background: #dbeafe;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    .file-name {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      word-break: break-word;
     }
 
     .controls {
@@ -97,70 +147,111 @@
     .control-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .control-group label {
-      font-size: 0.88rem;
+      font-size: 0.92rem;
       font-weight: 600;
       display: flex;
       justify-content: space-between;
+      align-items: center;
     }
 
     .control-group label span {
-      color: var(--muted);
-      font-weight: 400;
+      color: var(--primary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
     }
 
     .checkbox-group {
       flex-direction: row;
       align-items: center;
-      gap: 8px;
-      padding-bottom: 6px;
+      gap: 12px;
+      padding: 10px 12px;
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 48px;
     }
 
     .checkbox-group input {
-      width: 18px;
-      height: 18px;
+      width: 22px;
+      height: 22px;
+      margin: 0;
       cursor: pointer;
+      accent-color: var(--primary);
     }
 
     .checkbox-group label {
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.9rem;
-    }
-
-    input[type="file"] {
       font-size: 0.92rem;
+      flex: 1;
     }
 
+    /* Sliders cómodos para el dedo en iOS */
     input[type="range"] {
       width: 100%;
+      height: 32px;
+      margin: 0;
       cursor: pointer;
+      accent-color: var(--primary);
+      -webkit-appearance: none;
+      background: transparent;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      background: #d1d5db;
+      border-radius: 999px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      margin-top: -10px;
     }
 
     .actions {
-      display: flex;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 10px;
-      flex-wrap: wrap;
       margin-top: 12px;
-      align-items: center;
     }
 
-    .actions-center {
-      justify-content: center;
-      margin: 20px 0;
+    .actions-single {
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 640px) {
+      .actions-4 {
+        grid-template-columns: repeat(4, 1fr);
+      }
     }
 
     button {
-      padding: 10px 18px;
-      border-radius: 8px;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 10px;
       border: none;
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s;
+      transition: transform 0.08s, background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
     }
 
     .btn-primary {
@@ -191,35 +282,43 @@
     }
 
     .btn-lg {
-      padding: 13px 28px;
-      font-size: 1rem;
-      box-shadow: 0 2px 6px rgba(26, 115, 232, 0.25);
+      width: 100%;
+      min-height: 54px;
+      font-size: 1.05rem;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0, 122, 255, 0.25);
     }
 
     button:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
       box-shadow: none;
     }
 
+    .cta-wrap {
+      margin: 18px 0;
+    }
+
     .image-box-header {
       margin: 0 0 10px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       color: var(--muted);
       font-weight: 600;
     }
 
+    /* Evita scroll accidental al recortar en iPhone */
     .crop-stage {
       width: 100%;
-      min-height: 240px;
-      max-height: 540px;
+      min-height: 220px;
+      max-height: 62vh;
       background: #f9fafb;
       border: 1px dashed #d1d5db;
-      border-radius: 8px;
+      border-radius: 10px;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
+      touch-action: none;
     }
 
     .crop-stage img {
@@ -227,12 +326,19 @@
       max-width: 100%;
     }
 
+    /* Controles de las esquinas de Cropper más grandes para el dedo */
+    .cropper-point {
+      width: 14px !important;
+      height: 14px !important;
+      opacity: 0.95 !important;
+    }
+
     .output-stage {
       width: 100%;
-      min-height: 180px;
+      min-height: 160px;
       background: #f9fafb;
       border: 1px dashed #d1d5db;
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 8px;
       display: flex;
       align-items: center;
@@ -245,14 +351,62 @@
       border-radius: 6px;
     }
 
+    /* Modal para ver en pantalla completa con zoom en iPhone */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.94);
+      padding: max(16px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+      flex-direction: column;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      color: #fff;
+      font-size: 0.9rem;
+    }
+
+    .modal-body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .modal-body img {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .modal-tip {
+      text-align: center;
+      color: #d1d5db;
+      font-size: 0.85rem;
+      margin-top: 10px;
+    }
+
     footer {
-      max-width: 960px;
+      max-width: 900px;
       width: 100%;
-      margin: 28px auto 0;
-      padding-top: 16px;
+      margin: 24px auto 0;
+      padding-top: 14px;
       border-top: 1px solid var(--border);
       text-align: center;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       color: var(--muted);
     }
   </style>
@@ -261,38 +415,38 @@
   <div class="container">
     <header>
       <h1>Limpiador de EKG</h1>
-      <p>Sube una foto, autoajusta o recorta los bordes (3×4 derivaciones), elimina sombras y opcionalmente la cuadrícula roja/rosa. Procesamiento local.</p>
+      <p>Sube o toma una foto, recorta (3×4), elimina sombras y opcionalmente la cuadrícula roja/rosa.</p>
       <div id="status">Cargando OpenCV.js...</div>
     </header>
 
     <!-- 1. Casilla: Subida de la imagen -->
     <div class="panel">
       <div class="panel-title">1. Subir imagen del EKG</div>
-      <div class="control-group">
-        <input type="file" id="fileInput" accept="image/*" disabled />
-      </div>
+      <label for="fileInput" id="fileLabel" class="file-upload-label disabled">
+        📷 Tomar foto o elegir de Fototeca
+      </label>
+      <input type="file" id="fileInput" accept="image/*" disabled />
+      <div id="fileName" class="file-name"></div>
     </div>
 
     <!-- 2. Casilla: Herramientas de recorte y rotación -->
     <div class="panel">
       <div class="panel-title">2. Herramientas de recorte y rotación</div>
-      <div class="controls">
-        <div class="control-group">
-          <label for="fineRotate">Rotación fina (enderezar) <span id="fineRotateVal">0°</span></label>
-          <input type="range" id="fineRotate" min="-15" max="15" step="0.5" value="0" disabled />
-        </div>
+      <div class="control-group">
+        <label for="fineRotate">Rotación fina (enderezar) <span id="fineRotateVal">0°</span></label>
+        <input type="range" id="fineRotate" min="-15" max="15" step="0.5" value="0" disabled />
       </div>
-      <div class="actions">
-        <button id="autoCropBtn" class="btn-secondary" disabled>Autoajustar al EKG</button>
-        <button id="rotateLeftBtn" class="btn-secondary" disabled>↺ Rotar -90°</button>
-        <button id="rotateRightBtn" class="btn-secondary" disabled>↻ Rotar +90°</button>
-        <button id="resetCropBtn" class="btn-secondary" disabled>Restablecer recorte</button>
+      <div class="actions actions-4">
+        <button id="autoCropBtn" class="btn-secondary" disabled>Autoajustar</button>
+        <button id="rotateLeftBtn" class="btn-secondary" disabled>↺ -90°</button>
+        <button id="rotateRightBtn" class="btn-secondary" disabled>↻ +90°</button>
+        <button id="resetCropBtn" class="btn-secondary" disabled>Restablecer</button>
       </div>
     </div>
 
     <!-- 3. Imagen original con el área seleccionable -->
     <div class="panel">
-      <div class="image-box-header">Imagen original (arrastra los bordes para ajustar el área de recorte)</div>
+      <div class="image-box-header">Imagen original (arrastra las esquinas azules para recortar)</div>
       <div class="crop-stage">
         <img id="imageToCrop" alt="" />
       </div>
@@ -309,7 +463,7 @@
 
         <div class="control-group checkbox-group">
           <input type="checkbox" id="binarize" />
-          <label for="binarize">Blanco y negro puro (alto contraste)</label>
+          <label for="binarize">Blanco y negro puro</label>
         </div>
 
         <div class="control-group">
@@ -323,32 +477,47 @@
         </div>
 
         <div class="control-group">
-          <label for="threshold">Umbral B/N (si está activo) <span id="thresholdVal">185</span></label>
+          <label for="threshold">Umbral B/N <span id="thresholdVal">185</span></label>
           <input type="range" id="threshold" min="80" max="245" step="1" value="185" />
         </div>
       </div>
 
-      <div class="actions">
+      <div class="actions actions-single">
         <button id="resetFiltersBtn" class="btn-secondary" disabled>Restablecer ajustes de limpieza</button>
       </div>
     </div>
 
     <!-- 5. Botón principal: Aplicar recorte y procesar -->
-    <div class="actions actions-center">
+    <div class="cta-wrap">
       <button id="applyCropBtn" class="btn-primary btn-lg" disabled>Aplicar recorte y procesar</button>
     </div>
 
     <!-- 6. Imagen post procesada + acciones de ver/guardar -->
-    <div class="panel">
+    <div class="panel" id="resultPanel">
       <div class="image-box-header">Imagen post procesada</div>
       <div class="output-stage">
         <canvas id="canvasOutput"></canvas>
       </div>
       <div class="actions">
-        <button id="openTabBtn" class="btn-success" disabled>Abrir en pestaña nueva / Guardar</button>
+        <button id="openTabBtn" class="btn-success" disabled>Guardar / Compartir</button>
+        <button id="fullscreenBtn" class="btn-secondary" disabled>Ver grande</button>
+      </div>
+      <div class="actions actions-single">
         <button id="downloadBtn" class="btn-primary" disabled>Descargar imagen (.png)</button>
       </div>
     </div>
+  </div>
+
+  <!-- Visor pantalla completa para iPhone -->
+  <div id="imageModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <span>EKG limpio</span>
+      <button id="closeModalBtn" class="btn-secondary" style="min-height:40px; padding:6px 14px;">Cerrar</button>
+    </div>
+    <div class="modal-body">
+      <img id="modalImage" alt="EKG limpio" />
+    </div>
+    <div class="modal-tip">En iPhone puedes mantener presionada la imagen para guardarla en Fotos.</div>
   </div>
 
   <footer>
@@ -371,6 +540,8 @@
 
     const statusEl = document.getElementById("status");
     const fileInput = document.getElementById("fileInput");
+    const fileLabel = document.getElementById("fileLabel");
+    const fileNameEl = document.getElementById("fileName");
     const imageToCrop = document.getElementById("imageToCrop");
     const fineRotateEl = document.getElementById("fineRotate");
     const autoCropBtn = document.getElementById("autoCropBtn");
@@ -385,8 +556,14 @@
     const contrastEl = document.getElementById("contrast");
     const thresholdEl = document.getElementById("threshold");
     const openTabBtn = document.getElementById("openTabBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
     const downloadBtn = document.getElementById("downloadBtn");
     const resetFiltersBtn = document.getElementById("resetFiltersBtn");
+
+    const resultPanel = document.getElementById("resultPanel");
+    const imageModal = document.getElementById("imageModal");
+    const modalImage = document.getElementById("modalImage");
+    const closeModalBtn = document.getElementById("closeModalBtn");
 
     const canvasWorking = document.getElementById("canvasWorking");
     const canvasOutput = document.getElementById("canvasOutput");
@@ -397,6 +574,7 @@
         statusEl.textContent = "Listo para procesar imágenes";
         statusEl.classList.add("ready");
         fileInput.disabled = false;
+        fileLabel.classList.remove("disabled");
       };
     }
 
@@ -485,7 +663,7 @@
 
           cropper.setData({ x, y, width: w, height: h });
         } else {
-          // Respaldo geométrico proporcional para formato estándar de 3 filas x 4 columnas
+          // Respaldo geométrico proporcional para formato estándar 3 filas x 4 columnas
           const targetW = natW * 0.92;
           const targetH = Math.min(natH * 0.85, targetW * 0.62);
           cropper.setData({
@@ -513,6 +691,8 @@
       const file = e.target.files[0];
       if (!file) return;
 
+      fileNameEl.textContent = `Archivo seleccionado: ${file.name}`;
+
       const reader = new FileReader();
       reader.onload = (event) => {
         if (cropper) {
@@ -532,10 +712,11 @@
             background: false,
             responsive: true,
             guides: true,
+            dragMode: "move",
             ready() {
               setCropControlsEnabled(true);
               autoDetectEkgBounds();
-              applyCropAndProcess();
+              applyCropAndProcess(false);
             }
           });
         };
@@ -545,7 +726,7 @@
 
     autoCropBtn.addEventListener("click", () => {
       autoDetectEkgBounds();
-      applyCropAndProcess();
+      applyCropAndProcess(false);
     });
 
     rotateLeftBtn.addEventListener("click", () => {
@@ -572,12 +753,12 @@
       fineRotateEl.value = 0;
       updateLabels();
       cropper.reset();
-      applyCropAndProcess();
+      applyCropAndProcess(false);
     });
 
-    applyCropBtn.addEventListener("click", applyCropAndProcess);
+    applyCropBtn.addEventListener("click", () => applyCropAndProcess(true));
 
-    function applyCropAndProcess() {
+    function applyCropAndProcess(shouldScroll) {
       if (!cropper) return;
 
       const cropped = cropper.getCroppedCanvas({
@@ -594,9 +775,14 @@
 
       sourceLoaded = true;
       openTabBtn.disabled = false;
+      fullscreenBtn.disabled = false;
       downloadBtn.disabled = false;
       resetFiltersBtn.disabled = false;
       processImage();
+
+      if (shouldScroll) {
+        resultPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
 
     function processImage() {
@@ -676,7 +862,7 @@
           try {
             await navigator.share({ files: [file], title: "EKG limpio" });
           } catch (err) {
-            // El usuario canceló el menú compartir
+            // Cancelado por el usuario
           }
           return;
         }
@@ -688,6 +874,22 @@
           window.location.href = url;
         }
       }, "image/png");
+    });
+
+    // Visor en pantalla completa (útil para mantener presionado y guardar en Fotos)
+    fullscreenBtn.addEventListener("click", () => {
+      modalImage.src = canvasOutput.toDataURL("image/png");
+      imageModal.classList.add("open");
+    });
+
+    closeModalBtn.addEventListener("click", () => {
+      imageModal.classList.remove("open");
+    });
+
+    imageModal.addEventListener("click", (e) => {
+      if (e.target === imageModal) {
+        imageModal.classList.remove("open");
+      }
     });
 
     // Descarga directa como PNG
