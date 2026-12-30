@@ -345,7 +345,7 @@
         <canvas id="canvasOutput"></canvas>
       </div>
       <div class="actions">
-        <button id="openTabBtn" class="btn-success" disabled>Abrir en pestaña nueva (ver / guardar)</button>
+        <button id="openTabBtn" class="btn-success" disabled>Abrir en pestaña nueva / Guardar</button>
         <button id="downloadBtn" class="btn-primary" disabled>Descargar imagen (.png)</button>
       </div>
     </div>
@@ -661,12 +661,32 @@
       processImage();
     });
 
-    // Abrir la imagen procesada en una pestaña nueva para ver, hacer clic derecho o guardar
+    // En iPhone abre el menú nativo Compartir -> Guardar imagen; en PC abre pestaña nueva
     openTabBtn.addEventListener("click", () => {
-      canvasOutput.toBlob((blob) => {
-        if (!blob) return;
+      const newTab = window.open("", "_blank");
+      canvasOutput.toBlob(async (blob) => {
+        if (!blob) {
+          if (newTab) newTab.close();
+          return;
+        }
+
+        const file = new File([blob], "ekg_limpio.png", { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          if (newTab) newTab.close();
+          try {
+            await navigator.share({ files: [file], title: "EKG limpio" });
+          } catch (err) {
+            // El usuario canceló el menú compartir
+          }
+          return;
+        }
+
         const url = URL.createObjectURL(blob);
-        window.open(url, "_blank", "noopener,noreferrer");
+        if (newTab) {
+          newTab.location.href = url;
+        } else {
+          window.location.href = url;
+        }
       }, "image/png");
     });
 
