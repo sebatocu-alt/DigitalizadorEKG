@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Limpiador de EKG (Local / OpenCV.js)</title>
+  <!-- Estilos de Cropper.js para recorte y rotación -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --primary: #1a73e8;
+      --primary-hover: #1558b0;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      max-width: 1150px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.6rem;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    #status {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 500;
+    }
+
+    #status.ready {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .panel-title {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      align-items: end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-group label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .control-group label span {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .checkbox-group {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 6px;
+    }
+
+    .checkbox-group input {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .checkbox-group label {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    input[type="file"] {
+      font-size: 0.9rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      align-items: center;
+    }
+
+    button {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #d1d5db;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .grid-view {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 820px) {
+      .grid-view {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .canvas-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .canvas-box h3 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      color: var(--muted);
+      align-self: flex-start;
+    }
+
+    .crop-stage {
+      width: 100%;
+      min-height: 260px;
+      max-height: 520px;
+      background: #f9fafb;
+      border: 1px dashed #d1d5db;
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .crop-stage img {
+      display: block;
+      max-width: 100%;
+    }
+
+    canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+      background: #f9fafb;
+      border: 1px dashed #d1d5db;
+    }
+
+    footer {
+      max-width: 1150px;
+      width: 100%;
+      margin: 28px auto 0;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Limpiador de EKG</h1>
+      <p>Sube una foto, autoajusta o recorta los bordes (3×4 derivaciones), elimina sombras y opcionalmente la cuadrícula roja/rosa. Procesamiento local.</p>
+      <div id="status">Cargando OpenCV.js...</div>
+    </header>
+
+    <div class="panel">
+      <div class="panel-title">1. Cargar, rotar y recortar</div>
+      <div class="controls">
+        <div class="control-group">
+          <label for="fileInput">Subir foto del EKG</label>
+          <input type="file" id="fileInput" accept="image/*" disabled />
+        </div>
+
+        <div class="control-group">
+          <label for="fineRotate">Rotación fina (enderezar) <span id="fineRotateVal">0°</span></label>
+          <input type="range" id="fineRotate" min="-15" max="15" step="0.5" value="0" disabled />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="autoCropBtn" class="btn-secondary" disabled>Autoajustar al EKG</button>
+        <button id="rotateLeftBtn" class="btn-secondary" disabled>↺ Rotar -90°</button>
+        <button id="rotateRightBtn" class="btn-secondary" disabled>↻ Rotar +90°</button>
+        <button id="resetCropBtn" class="btn-secondary" disabled>Restablecer recorte</button>
+        <button id="applyCropBtn" class="btn-primary" disabled>Aplicar recorte y procesar</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">2. Ajustes de limpieza</div>
+      <div class="controls">
+        <div class="control-group checkbox-group">
+          <input type="checkbox" id="removeGrid" checked />
+          <label for="removeGrid">Eliminar cuadrícula roja/rosa</label>
+        </div>
+
+        <div class="control-group checkbox-group">
+          <input type="checkbox" id="binarize" />
+          <label for="binarize">Blanco y negro puro (alto contraste)</label>
+        </div>
+
+        <div class="control-group">
+          <label for="shadowStrength">Suavizado de sombras <span id="shadowVal">51</span></label>
+          <input type="range" id="shadowStrength" min="15" max="151" step="2" value="51" />
+        </div>
+
+        <div class="control-group">
+          <label for="contrast">Contraste / Oscurecer trazo <span id="contrastVal">1.4</span></label>
+          <input type="range" id="contrast" min="0.8" max="3.0" step="0.1" value="1.4" />
+        </div>
+
+        <div class="control-group">
+          <label for="threshold">Umbral B/N (si está activo) <span id="thresholdVal">185</span></label>
+          <input type="range" id="threshold" min="80" max="245" step="1" value="185" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="downloadBtn" class="btn-primary" disabled>Descargar imagen limpia (.png)</button>
+        <button id="resetFiltersBtn" class="btn-secondary" disabled>Restablecer ajustes de limpieza</button>
+      </div>
+    </div>
+
+    <div class="grid-view">
+      <div class="canvas-box">
+        <h3>Original (arrastra para recortar)</h3>
+        <div class="crop-stage">
+          <img id="imageToCrop" alt="" />
+        </div>
+      </div>
+      <div class="canvas-box">
+        <h3>Resultado limpio</h3>
+        <canvas id="canvasOutput"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Desarrollado por Dr Sebastián Torres - Residente Cardiología UFT - Con herramientas de IA (Gemini Helium)
+  </footer>
+
+  <!-- Canvas oculto donde guardamos el recorte/rotación actual para OpenCV -->
+  <canvas id="canvasWorking" style="display:none;"></canvas>
+
+  <!-- Cropper.js desde CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+  <!-- Carga de OpenCV.js desde CDN oficial -->
+  <script async src="https://docs.opencv.org/4.x/opencv.js" onload="onOpenCvReady();" type="text/javascript"></script>
+
+  <script>
+    let cvReady = false;
+    let sourceLoaded = false;
+    let cropper = null;
+    let baseAngle = 0;
+
+    const statusEl = document.getElementById("status");
+    const fileInput = document.getElementById("fileInput");
+    const imageToCrop = document.getElementById("imageToCrop");
+    const fineRotateEl = document.getElementById("fineRotate");
+    const autoCropBtn = document.getElementById("autoCropBtn");
+    const rotateLeftBtn = document.getElementById("rotateLeftBtn");
+    const rotateRightBtn = document.getElementById("rotateRightBtn");
+    const resetCropBtn = document.getElementById("resetCropBtn");
+    const applyCropBtn = document.getElementById("applyCropBtn");
+
+    const removeGridEl = document.getElementById("removeGrid");
+    const binarizeEl = document.getElementById("binarize");
+    const shadowStrengthEl = document.getElementById("shadowStrength");
+    const contrastEl = document.getElementById("contrast");
+    const thresholdEl = document.getElementById("threshold");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const resetFiltersBtn = document.getElementById("resetFiltersBtn");
+
+    const canvasWorking = document.getElementById("canvasWorking");
+    const canvasOutput = document.getElementById("canvasOutput");
+
+    function onOpenCvReady() {
+      cv["onRuntimeInitialized"] = () => {
+        cvReady = true;
+        statusEl.textContent = "Listo para procesar imágenes";
+        statusEl.classList.add("ready");
+        fileInput.disabled = false;
+      };
+    }
+
+    function updateLabels() {
+      document.getElementById("fineRotateVal").textContent = `${fineRotateEl.value}°`;
+      document.getElementById("shadowVal").textContent = shadowStrengthEl.value;
+      document.getElementById("contrastVal").textContent = contrastEl.value;
+      document.getElementById("thresholdVal").textContent = thresholdEl.value;
+    }
+
+    function setCropControlsEnabled(enabled) {
+      fineRotateEl.disabled = !enabled;
+      autoCropBtn.disabled = !enabled;
+      rotateLeftBtn.disabled = !enabled;
+      rotateRightBtn.disabled = !enabled;
+      resetCropBtn.disabled = !enabled;
+      applyCropBtn.disabled = !enabled;
+    }
+
+    // Detecta los bordes del EKG (cuadrícula rosada/roja o área principal) y autoajusta Cropper.js
+    function autoDetectEkgBounds() {
+      if (!cvReady || !cropper) return;
+
+      const imgData = cropper.getImageData();
+      const natW = imgData.naturalWidth;
+      const natH = imgData.naturalHeight;
+      if (!natW || !natH) return;
+
+      // Analizamos una versión reducida para que sea instantáneo
+      const maxDim = 700;
+      const scale = Math.min(1, maxDim / Math.max(natW, natH));
+      const tmpCanvas = document.createElement("canvas");
+      tmpCanvas.width = Math.round(natW * scale);
+      tmpCanvas.height = Math.round(natH * scale);
+      const tmpCtx = tmpCanvas.getContext("2d");
+      tmpCtx.drawImage(imageToCrop, 0, 0, tmpCanvas.width, tmpCanvas.height);
+
+      let src = cv.imread(tmpCanvas);
+      let rgb = new cv.Mat();
+      let hsv = new cv.Mat();
+      let satMask = new cv.Mat();
+      let closed = new cv.Mat();
+      let contours = new cv.MatVector();
+      let hierarchy = new cv.Mat();
+      let kernel = cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(19, 19));
+
+      try {
+        cv.cvtColor(src, rgb, cv.COLOR_RGBA2RGB);
+        cv.cvtColor(rgb, hsv, cv.COLOR_RGB2HSV);
+
+        // Separar canal de saturación: las cuadrículas rosadas/rojas suelen destacar frente al fondo blanco o gris
+        let hsvChannels = new cv.MatVector();
+        cv.split(hsv, hsvChannels);
+        let sat = hsvChannels.get(1);
+
+        cv.threshold(sat, satMask, 22, 255, cv.THRESH_BINARY);
+        cv.morphologyEx(satMask, closed, cv.MORPH_CLOSE, kernel);
+        cv.findContours(closed, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+        let minX = tmpCanvas.width, minY = tmpCanvas.height;
+        let maxX = 0, maxY = 0;
+        let found = false;
+        const minArea = (tmpCanvas.width * tmpCanvas.height) * 0.04;
+
+        for (let i = 0; i < contours.size(); i++) {
+          const cnt = contours.get(i);
+          const area = cv.contourArea(cnt);
+          if (area > minArea) {
+            const rect = cv.boundingRect(cnt);
+            minX = Math.min(minX, rect.x);
+            minY = Math.min(minY, rect.y);
+            maxX = Math.max(maxX, rect.x + rect.width);
+            maxY = Math.max(maxY, rect.y + rect.height);
+            found = true;
+          }
+          cnt.delete();
+        }
+
+        sat.delete();
+        hsvChannels.delete();
+
+        if (found && (maxX - minX) > tmpCanvas.width * 0.25 && (maxY - minY) > tmpCanvas.height * 0.15) {
+          // Pequeño margen de seguridad para no cortar ondas periféricas
+          const padX = Math.round((maxX - minX) * 0.015);
+          const padY = Math.round((maxY - minY) * 0.015);
+          const x = Math.max(0, Math.round((minX - padX) / scale));
+          const y = Math.max(0, Math.round((minY - padY) / scale));
+          const w = Math.min(natW - x, Math.round(((maxX - minX) + 2 * padX) / scale));
+          const h = Math.min(natH - y, Math.round(((maxY - minY) + 2 * padY) / scale));
+
+          cropper.setData({ x, y, width: w, height: h });
+        } else {
+          // Respaldo geométrico proporcional para formato estándar de 3 filas x 4 columnas (~4:3 o ~16:10 apaisado)
+          const targetW = natW * 0.92;
+          const targetH = Math.min(natH * 0.85, targetW * 0.62);
+          cropper.setData({
+            x: (natW - targetW) / 2,
+            y: (natH - targetH) / 2,
+            width: targetW,
+            height: targetH
+          });
+        }
+      } catch (err) {
+        console.error("Error en autoajuste:", err);
+      } finally {
+        src.delete();
+        rgb.delete();
+        hsv.delete();
+        satMask.delete();
+        closed.delete();
+        contours.delete();
+        hierarchy.delete();
+        kernel.delete();
+      }
+    }
+
+    // Cargar imagen en Cropper.js
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (cropper) {
+          cropper.destroy();
+          cropper = null;
+        }
+
+        baseAngle = 0;
+        fineRotateEl.value = 0;
+        updateLabels();
+
+        imageToCrop.src = event.target.result;
+        imageToCrop.onload = () => {
+          cropper = new Cropper(imageToCrop, {
+            viewMode: 1,
+            autoCropArea: 1,
+            background: false,
+            responsive: true,
+            guides: true,
+            ready() {
+              setCropControlsEnabled(true);
+              autoDetectEkgBounds();
+              applyCropAndProcess();
+            }
+          });
+        };
+      };
+      reader.readAsDataURL(file);
+    });
+
+    autoCropBtn.addEventListener("click", () => {
+      autoDetectEkgBounds();
+      applyCropAndProcess();
+    });
+
+    rotateLeftBtn.addEventListener("click", () => {
+      if (!cropper) return;
+      baseAngle -= 90;
+      cropper.rotateTo(baseAngle + parseFloat(fineRotateEl.value));
+    });
+
+    rotateRightBtn.addEventListener("click", () => {
+      if (!cropper) return;
+      baseAngle += 90;
+      cropper.rotateTo(baseAngle + parseFloat(fineRotateEl.value));
+    });
+
+    fineRotateEl.addEventListener("input", () => {
+      updateLabels();
+      if (!cropper) return;
+      cropper.rotateTo(baseAngle + parseFloat(fineRotateEl.value));
+    });
+
+    resetCropBtn.addEventListener("click", () => {
+      if (!cropper) return;
+      baseAngle = 0;
+      fineRotateEl.value = 0;
+      updateLabels();
+      cropper.reset();
+      applyCropAndProcess();
+    });
+
+    applyCropBtn.addEventListener("click", applyCropAndProcess);
+
+    function applyCropAndProcess() {
+      if (!cropper) return;
+
+      const cropped = cropper.getCroppedCanvas({
+        maxWidth: 1800,
+        maxHeight: 1800,
+        fillColor: "#ffffff"
+      });
+      if (!cropped) return;
+
+      canvasWorking.width = cropped.width;
+      canvasWorking.height = cropped.height;
+      const ctxWork = canvasWorking.getContext("2d");
+      ctxWork.drawImage(cropped, 0, 0);
+
+      sourceLoaded = true;
+      downloadBtn.disabled = false;
+      resetFiltersBtn.disabled = false;
+      processImage();
+    }
+
+    function processImage() {
+      if (!cvReady || !sourceLoaded) return;
+      updateLabels();
+
+      const useRemoveGrid = removeGridEl.checked;
+      const useBinarize = binarizeEl.checked;
+      const kSize = parseInt(shadowStrengthEl.value, 10);
+      const alpha = parseFloat(contrastEl.value);
+      const threshVal = parseInt(thresholdEl.value, 10);
+
+      let src = cv.imread(canvasWorking);
+      let working = new cv.Mat();
+      let bg = new cv.Mat();
+      let normalized = new cv.Mat();
+      let enhanced = new cv.Mat();
+
+      try {
+        if (useRemoveGrid) {
+          let channels = new cv.MatVector();
+          cv.split(src, channels);
+          working = channels.get(0).clone();
+          channels.delete();
+        } else {
+          cv.cvtColor(src, working, cv.COLOR_RGBA2GRAY);
+        }
+
+        // 1. Eliminación de sombras
+        let ksizeObj = new cv.Size(kSize, kSize);
+        cv.GaussianBlur(working, bg, ksizeObj, 0, 0, cv.BORDER_DEFAULT);
+        cv.divide(working, bg, normalized, 255);
+
+        // 2. Ajuste de contraste
+        const beta = 255 - 245 * alpha;
+        normalized.convertTo(enhanced, -1, alpha, beta);
+
+        // 3. Binarización opcional
+        if (useBinarize) {
+          cv.threshold(enhanced, enhanced, threshVal, 255, cv.THRESH_BINARY);
+        }
+
+        cv.imshow(canvasOutput, enhanced);
+      } catch (err) {
+        console.error("Error procesando imagen:", err);
+      } finally {
+        src.delete();
+        working.delete();
+        bg.delete();
+        normalized.delete();
+        enhanced.delete();
+      }
+    }
+
+    [removeGridEl, binarizeEl, shadowStrengthEl, contrastEl, thresholdEl].forEach((el) => {
+      el.addEventListener("input", processImage);
+    });
+
+    resetFiltersBtn.addEventListener("click", () => {
+      removeGridEl.checked = true;
+      binarizeEl.checked = false;
+      shadowStrengthEl.value = 51;
+      contrastEl.value = 1.4;
+      thresholdEl.value = 185;
+      processImage();
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "ekg_limpio.png";
+      link.href = canvasOutput.toDataURL("image/png");
+      link.click();
+    });
+  </script>
+</body>
+</html>
